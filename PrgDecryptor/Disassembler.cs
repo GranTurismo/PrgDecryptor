@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using System.Linq;
@@ -29,9 +29,9 @@ namespace PrgDecryptor
     class OpArg { public byte oa; public string name; public OpArg(byte oa, string name) { this.oa = oa; this.name = name; } }
     class OpCode { public byte oc; public string pneumonic; public bool arg0IsNearAddress; public OpCode(byte oc, string pneumonic, bool arg0IsNearAddress = false) { this.oc = oc; this.pneumonic = pneumonic; this.arg0IsNearAddress = arg0IsNearAddress; } }
 
-    class Program
+    public class Disassembler
     {
-        static List<OpArg> oaList = new List<OpArg>
+        private List<OpArg> oaList = new List<OpArg>
         {
             new OpArg(0x00, "B0"), new OpArg(0x01, "B1"), new OpArg(0x02, "B2"), new OpArg(0x03, "B3"),
             new OpArg(0x04, "B4"), new OpArg(0x05, "B5"), new OpArg(0x06, "B6"), new OpArg(0x07, "B7"),
@@ -55,7 +55,7 @@ namespace PrgDecryptor
             new OpArg(0x98, "L4"), new OpArg(0x99, "L5"), new OpArg(0x9A, "L6"), new OpArg(0x9B, "L7")
         };
 
-        static List<OpCode> ocList = new List<OpCode>
+        private List<OpCode> ocList = new List<OpCode>
         {
             new OpCode(0x00,"move"), new OpCode(0x01,"clear"), new OpCode(0x02,"comp"), new OpCode(0x03,"subb"),
             new OpCode(0x04,"adds"), new OpCode(0x05,"mult"), new OpCode(0x06,"divs"), new OpCode(0x07,"and"),
@@ -106,19 +106,19 @@ namespace PrgDecryptor
             new OpCode(0x0E,"jb", true), new OpCode(0x0F,"jnc", true)
         };
 
-        static Dictionary<string, List<string>> comments = new Dictionary<string, List<string>>();
-        static StreamWriter output = null!;
+        private Dictionary<string, List<string>> comments = new Dictionary<string, List<string>>();
+        private StreamWriter output = null!;
 
-        static bool IsPrintable(byte b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127);
+        private bool IsPrintable(byte b) => b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127);
 
-        static void ReadAndDecryptBytes(FileStream fs, byte[] buffer, int offset, int count)
+        private void ReadAndDecryptBytes(FileStream fs, byte[] buffer, int offset, int count)
         {
             int read = fs.Read(buffer, offset, count);
             if (read != count) throw new EndOfStreamException("Failed to read required bytes from file.");
             for (int i = offset; i < offset + count; i++) buffer[i] ^= 0xF7;
         }
 
-        static int ReadInt32Raw(FileStream fs)
+        private int ReadInt32Raw(FileStream fs)
         {
             byte[] b = new byte[4];
             int r = fs.Read(b, 0, 4);
@@ -126,17 +126,17 @@ namespace PrgDecryptor
             return b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24);
         }
 
-        static int GetInt32(byte[] buffer, int offset)
+        private int GetInt32(byte[] buffer, int offset)
         {
             return buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16) | (buffer[offset + 3] << 24);
         }
 
-        static int GetInt16(byte[] buffer, int offset)
+        private int GetInt16(byte[] buffer, int offset)
         {
             return buffer[offset] | (buffer[offset + 1] << 8);
         }
 
-        static string DisassembleOpArg(FileStream fs, OpAddrMode mode)
+        private string DisassembleOpArg(FileStream fs, OpAddrMode mode)
         {
             switch (mode)
             {
@@ -198,6 +198,7 @@ namespace PrgDecryptor
                     {
                         byte[] buf = new byte[3]; ReadAndDecryptBytes(fs, buf, 0, 3);
                         byte reg = buf[0]; int idx = buf[1] | (buf[2] << 8);
+
                         OpArg? it = oaList.FirstOrDefault(o => o.oa == reg);
                         if (it == null) throw new Exception("Unknown register in IdxImm");
                         return it.name + "[#$" + idx.ToString("X") + "]";
@@ -253,7 +254,7 @@ namespace PrgDecryptor
             }
         }
 
-        static void DisassembleJob(FileStream fs, int jobAddress)
+        private void DisassembleJob(FileStream fs, int jobAddress)
         {
             fs.Seek(jobAddress, SeekOrigin.Begin);
             bool foundFirstEoj = false;
@@ -298,6 +299,7 @@ namespace PrgDecryptor
                     if (foundFirstEoj) break; foundFirstEoj = true;
                 }
                 else foundFirstEoj = false;
+
             }
 
             foreach (var pair in lines)
@@ -311,7 +313,7 @@ namespace PrgDecryptor
             }
         }
 
-        static void DumpInfo(FileStream fs, byte[] buffer)
+        private void DumpInfo(FileStream fs, byte[] buffer)
         {
             int infoOffset = GetInt32(buffer, 0x94);
             fs.Seek(infoOffset, SeekOrigin.Begin);
@@ -325,7 +327,7 @@ namespace PrgDecryptor
             output.WriteLine($";Package Version: {pkgVersion:X8}"); output.WriteLine();
         }
 
-        static void DumpDescription(FileStream fs, byte[] buffer)
+        private void DumpDescription(FileStream fs, byte[] buffer)
         {
             int startOffset = GetInt32(buffer, 0x90);
             if (startOffset == -1) return;
@@ -362,7 +364,7 @@ namespace PrgDecryptor
             }
         }
 
-        static void DumpUses(FileStream fs, byte[] buffer)
+        private void DumpUses(FileStream fs, byte[] buffer)
         {
             int usesOffset = GetInt32(buffer, 0x7C);
             fs.Seek(usesOffset, SeekOrigin.Begin);
@@ -376,13 +378,13 @@ namespace PrgDecryptor
             output.WriteLine();
         }
 
-        static void DumpSsize(FileStream fs, byte[] buffer)
+        private void DumpSsize(FileStream fs, byte[] buffer)
         {
             int ssize = GetInt32(buffer, 0x18);
             if (ssize != 0) { output.WriteLine($"#SSIZE {ssize}"); output.WriteLine(); }
         }
 
-        static void DumpTables(FileStream fs, byte[] buffer)
+        private void DumpTables(FileStream fs, byte[] buffer)
         {
             int tableOffset = GetInt32(buffer, 0x84);
             fs.Seek(tableOffset, SeekOrigin.Begin);
@@ -398,6 +400,7 @@ namespace PrgDecryptor
                 output.WriteLine($"TBEG \"{name}\"");
                 long savedPos = fs.Position;
                 fs.Seek(tableColumnOffset, SeekOrigin.Begin);
+
                 var sb = new StringBuilder(); sb.Append("HEAD ");
                 for (int j = 0; j < tableColumnCount; j++)
                 {
@@ -425,7 +428,7 @@ namespace PrgDecryptor
             output.WriteLine();
         }
 
-        static void DumpJobs(FileStream fs, byte[] buffer)
+        private void DumpJobs(FileStream fs, byte[] buffer)
         {
             int jobListOffset = GetInt32(buffer, 0x88);
             fs.Seek(jobListOffset, SeekOrigin.Begin);
@@ -444,64 +447,38 @@ namespace PrgDecryptor
             }
         }
 
-        static int ReadInt32Raw(FileStream fs, bool advance = true)
+        public void ProcessFile(string inputFile)
         {
-            byte[] b = new byte[4]; int r = fs.Read(b, 0, 4); if (r != 4) throw new EndOfStreamException(); return b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24);
-        }
+            var inputPath = new FileInfo(inputFile);
+            if (!inputPath.Exists) throw new FileNotFoundException($"File not found: {inputFile}");
 
-        static int Main(string[] args)
-        {
-            try
+            var dirName = inputPath.Directory;
+            if (dirName == null) throw new Exception("Specify file with path name");
+
+            var files = dirName.EnumerateFiles().Where(f => f.Name == inputPath.Name).ToList();
+            foreach (var file in files)
             {
-                string? fileArg = null;
-                if (args.Length == 1)
+                string inputFilePath = file.FullName;
+                string inputExtension = file.Extension;
+                string outputExtension = ".b1v";
+                if (inputExtension.Equals(".grp", StringComparison.OrdinalIgnoreCase)) outputExtension = ".b1g";
+                string outputPath = Path.Combine(file.DirectoryName ?? string.Empty, Path.GetFileNameWithoutExtension(file.Name) + outputExtension);
+                using (var outStream = new StreamWriter(outputPath, false, Encoding.ASCII))
                 {
-                    fileArg = args[0];
-                }
-                else
-                {
-                    Console.Write("Enter path to BEST/PRG file: ");
-                    fileArg = Console.ReadLine();
-                    if (string.IsNullOrWhiteSpace(fileArg)) { Console.Error.WriteLine("No file specified."); return -1; }
-                }
-
-                var inputPath = new FileInfo(fileArg!);
-                if (!inputPath.Exists) { Console.Error.WriteLine($"File not found: {fileArg}"); return -1; }
-
-                var dirName = inputPath.Directory;
-                if (dirName == null) { Console.Error.WriteLine("Specify file with path name"); return -1; }
-
-                var files = dirName.EnumerateFiles().Where(f => f.Name == inputPath.Name).ToList();
-                foreach (var file in files)
-                {
-                    string inputFile = file.FullName;
-                    string inputExtension = file.Extension;
-                    string outputExtension = ".b1v";
-                    if (inputExtension.Equals(".grp", StringComparison.OrdinalIgnoreCase)) outputExtension = ".b1g";
-                    string outputPath = Path.Combine(file.DirectoryName ?? string.Empty, Path.GetFileNameWithoutExtension(file.Name) + outputExtension);
-                    using (var outStream = new StreamWriter(outputPath, false, Encoding.ASCII))
+                    output = outStream;
+                    comments.Clear();
+                    using (var fs = new FileStream(inputFilePath, FileMode.Open, FileAccess.Read))
                     {
-                        output = outStream;
-                        comments.Clear();
-                        using (var fs = new FileStream(inputFile, FileMode.Open, FileAccess.Read))
-                        {
-                            byte[] buffer = new byte[0x9C]; int read = fs.Read(buffer, 0, buffer.Length); if (read != buffer.Length) throw new Exception("Failed to read header");
-                            DumpInfo(fs, buffer);
-                            DumpDescription(fs, buffer);
-                            DumpUses(fs, buffer);
-                            DumpSsize(fs, buffer);
-                            DumpTables(fs, buffer);
-                            DumpJobs(fs, buffer);
-                        }
+                        byte[] buffer = new byte[0x9C]; int read = fs.Read(buffer, 0, buffer.Length); if (read != buffer.Length) throw new Exception("Failed to read header");
+                        DumpInfo(fs, buffer);
+                        DumpDescription(fs, buffer);
+                        DumpUses(fs, buffer);
+                        DumpSsize(fs, buffer);
+                        DumpTables(fs, buffer);
+                        DumpJobs(fs, buffer);
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine("Error: " + ex.Message);
-                return -1;
-            }
-            return 0;
         }
     }
 }

@@ -73,29 +73,47 @@ Output includes:
 ## Example Output
 
 ```
-;BIP Version: 01.02.03
-;Revision Number: 123.456
-;Last Changed: 2023-12-01
-;By: John Doe
-;Package Version: 00012345
+;BIP Version: 05.07.00
+;Revision Number: 2.0
+;Last Changed: Fri Mar 26 10:18:32 2004
+;By: BMW EA-33 Muellerwiebus, BMW TI-431 Schiefer, BMW TI-431 Schall
+;Package Version: 00000000
 
-;Uses: Library1
-;Uses: Library2
+;ECU:MS 43.0 fuer M54 mit EWS 3
+;ORIGIN:BMW TI-431 Schaller
+;REVISION:2.00
+;AUTHOR:BMW EA-33 Muellerwiebus, BMW TI-431 Schiefer, BMW TI-431 Schaller
+;ECUCOMMENT:
 
-#SSIZE 1024
-
-TBEG "Table1"
-HEAD "Column1", "Column2"
-LINE "Data1", "Data2"
+TBEG "FORTTEXTE"
+HEAD "ORT", "ORTTEXT", "UW_1", "UW_2", "UW_3", "UW_4"
+LINE "0x01", "Zuendung Zyl. 2", "0x24", "0x1C", "0x62", "0x63"
+LINE "0x02", "Zuendung Zyl. 4", "0x24", "0x1C", "0x66", "0x67"
+...
 TEND
 
-JobName#
-;   Comment line 1
-;   Comment line 2
-;
-__00001234: move    A0,#$1234.L
-            jump    __00001238
-__00001238: ret
+INFO#
+;JOBNAME:INFO
+;JOBCOMMENT:Information SGBD
+;RESULT:ECU
+;RESULTTYPE:string
+;RESULTCOMMENT:Steuergerät im Klartext
+;RESULT:ORIGIN
+;RESULTTYPE:string
+;RESULTCOMMENT:Steuergeräte-Verantwortlicher
+...
+                    clear      S1
+                    move       S1,"MS 43.0 fuer M54 mit EWS 3"
+                    push       #$1.L
+                    ergs       "ECU",S1
+                    pop        L0
+                    clear      S1
+                    move       S1,"BMW TI-431 Schaller"
+                    push       #$1.L
+                    ergs       "ORIGIN",S1
+                    pop        L0
+...
+                    eoj
 ```
 
 ## Architecture
