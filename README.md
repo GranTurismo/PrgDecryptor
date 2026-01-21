@@ -25,36 +25,26 @@ A professional C# tool for decrypting and disassembling BEST/PRG files, commonly
    cd PrgDecryptor
    ```
 
-2. Build the project:
+2. Build the solution:
    ```bash
    dotnet build
    ```
 
 ## Usage
 
-### Command Line
-
-Run the disassembler with a file path as an argument:
-
-```bash
-dotnet run -- /path/to/your/file.prg
-```
-
-Or build and run the executable directly:
-
-```bash
-dotnet publish -c Release -r win-x64 --self-contained
-./bin/Release/net10.0/win-x64/PrgDecryptor.exe /path/to/your/file.prg
-```
-
 ### Interactive Mode
 
-If no arguments are provided, the program will prompt for a file path:
+Run the disassembler without arguments to enter interactive mode:
 
 ```bash
-dotnet run
-Enter path to BEST/PRG file: /path/to/your/file.prg
+dotnet run --project PrgDecryptor.Runner
 ```
+
+The program will prompt you to enter the path to your BEST/PRG file.
+
+### Command Line (Alternative)
+
+You can also modify the runner to accept command-line arguments if needed, but the default setup uses interactive input for simplicity.
 
 ## Output
 
